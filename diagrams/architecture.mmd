@@ -1,0 +1,21 @@
+flowchart TD
+    A([User enters a guess]) --> B[app.py\nStreamlit UI]
+    B --> C[parse_guess\nValidate input]
+    C -->|Invalid input| D[Show error message]
+    C -->|Valid number| E[check_guess\nCompare to secret]
+    E -->|Too High| F[Show 'Go Lower' hint]
+    E -->|Too Low| G[Show 'Go Higher' hint]
+    E -->|Correct| H[update_score\nCalculate win points]
+    F --> I[update_score\nSubtract 5 points]
+    G --> I
+    H --> J([Win! Show final score])
+    I --> K{Attempts left?}
+    K -->|Yes| B
+    K -->|No| L([Game Over! Show secret])
+
+    subgraph Tests
+    M[test_game_logic.py] --> C
+    M --> E
+    N[test_score_glitches.py] --> H
+    N --> I
+    end
