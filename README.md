@@ -1,62 +1,75 @@
-# 🎮 Game Glitch Investigator: The Impossible Guesser
+# Game Glitch Investigator: Applied AI System
 
-## 🚨 The Situation
+## Base Project
+This project is an extension of my Module 1 submission: Game Glitch Investigator. The original project was a deliberately broken number-guessing game built with Streamlit, where my task was to find and fix three bugs: a state bug causing the secret number to reset, reversed hint logic, and a flawed scoring formula. The original system had basic pytest coverage added after the fixes.
 
-You asked an AI to build a simple "Number Guessing Game" using Streamlit.
-It wrote the code, ran away, and now the game is unplayable. 
+## Title and Summary
+Game Glitch Investigator is a Streamlit-based number guessing game extended with a reliability testing system. The player guesses a secret number within a limited number of attempts across three difficulty levels, receiving hints and a score after each guess. This version adds structured automated testing, a conftest.py fix for reproducible test runs, and a system architecture diagram documenting how data flows through the app.
 
-- You can't win.
-- The hints lie to you.
-- The secret number seems to have commitment issues.
+## Architecture Overview
+The system has four main components: the Streamlit UI (app.py), the game logic functions (logic_utils.py), the pytest test suite (tests/), and the architecture diagram (diagrams/architecture.mmd). A user guess flows from the UI into parse_guess() for validation, then check_guess() to compare against the secret, then update_score() to adjust the score. The test suite verifies all three logic functions independently of the UI.
 
-## 🛠️ Setup
+## Setup Instructions
+1. Clone the repo: git clone https://github.com/jiyun4/applied-ai-system-project.git
+2. Enter the folder: cd applied-ai-system-project
+3. Install dependencies: pip install -r requirements.txt
+4. Run the app: python -m streamlit run app.py
+5. Run tests: pytest
 
-1. Install dependencies: `pip install -r requirements.txt`
-2. Run the broken app: `python -m streamlit run app.py`
+## Sample Interactions
 
-## 🕵️‍♂️ Your Mission
+Example 1 - correct guess after several attempts:
+User guesses: 54 → Go Higher
+User guesses: 78 → Go Higher
+User guesses: 86 → Go Lower
+User guesses: 79 → Correct! Final score: 50
 
-1. **Play the game.** Open the "Developer Debug Info" tab in the app to see the secret number. Try to win.
-2. **Find the State Bug.** Why does the secret number change every time you click "Submit"? Ask ChatGPT: *"How do I keep a variable from resetting in Streamlit when I click a button?"*
-3. **Fix the Logic.** The hints ("Higher/Lower") are wrong. Fix them.
-4. **Refactor & Test.** - Move the logic into `logic_utils.py`.
-   - Run `pytest` in your terminal.
-   - Keep fixing until all tests pass!
+Example 2 - first guess win (Easy mode):
+User guesses: 11 → Correct! Final score: 100
 
-## 📝 Document Your Experience
+Example 3 - invalid input handling:
+User guesses: abc → That is not a number.
+User guesses: 3.7 → parsed as 3, game continues normally
 
-- [x] **Describe the game's purpose.**
-  The game is a number-guessing game called "Glitchy Guesser," built with Streamlit. The app picks a secret number, and the player tries to guess it within a limited number of attempts. After each guess the game gives a hint and updates a running score. The goal is to guess the secret in as few attempts as possible to earn the highest score.
+## Design Decisions
+The game logic was kept entirely separate from the UI in logic_utils.py so that each function can be tested independently without running Streamlit. The scoring formula rewards speed - a first-attempt win earns 100 points and each subsequent attempt deducts 10, with a floor of 10 points so the player always earns something for winning. Wrong guesses deduct 5 points symmetrically regardless of direction, which keeps the scoring simple and fair.
 
-- [x] **Detail which bugs you found.**
-  The main bugs were in the scoring logic in `update_score`, flagged by the `# FIXME: Logic breaks here` comments in `app.py`. First, a winning score used `100 - 10 * (attempt_number + 1)`, an off-by-one error that under-rewarded the player so a first-attempt win scored only 80 instead of the full 100. Second, a "Too High" guess ran through an even/odd branch that *added* 5 points on even-numbered attempts, meaning a wrong guess could actually raise your score and behave differently from a "Too Low" guess. I also found that the original tests in `test_game_logic.py` were broken, comparing the full `(outcome, message)` tuple returned by `check_guess` against a plain string.
+## Testing Summary
+6 out of 6 automated tests pass. All core logic functions (parse_guess, check_guess, update_score) are covered. The system also logs every guess and score update to game.log so failures can be traced without re-running the app.
 
-- [x] **Explain what fixes you applied.**
-  I corrected the win formula to `100 - 10 * (attempt_number - 1)` so an earlier win is always worth more and a first-try win earns the full 100 points. I removed the even/odd branch from the "Too High" case so that any wrong guess consistently subtracts 5 points, keeping it symmetric with "Too Low." I fixed the existing tests to unpack the `(outcome, message)` tuple before asserting, and added a new `tests/test_score_glitches.py` that pins the expected scoring behavior so these glitches can't silently return. After the fixes, the full `pytest` suite passes (6 tests).
+| Test Input | Evaluation Criteria | Result |
+|---|---|---|
+| Valid integer 54 | Parsed correctly as int | Pass |
+| Float input 3.7 | Parsed as 3, no crash | Pass |
+| Non-numeric abc | Returns error message | Pass |
+| Correct guess | Returns Win outcome | Pass |
+| First attempt win | Score = 100 | Pass |
+| Wrong guess | Score decreases by 5 | Pass |
 
-## 📸 Demo Walkthrough
+## Reproducible Execution Evidence
 
-Describe your fixed game in numbered steps so a reader can follow along without watching a video:
+Running the tests:
+$ pytest
+collected 6 items
+tests/test_game_logic.py ...     [ 50%]
+tests/test_score_glitches.py ... [100%]
+6 passed in 0.01s
 
-1. User puts 54 and submit guess.
-2. The comment shows to go higher
-3. User puts 78 -> go higher
-4. User puts 86 -> go lower
-5. User puts 82 -> go lower
-6. User puts 80 -> go lower
-7. User puts 79 -> shows correct
-8. Game ends after the user gets the number correct
+AI Feature - Reliability System catching a real bug:
+Before the fix, the original scoring formula had an off-by-one error.
+Running the test suite against the broken code produced this failure:
+FAILED tests/test_score_glitches.py::test_score_win_first_attempt
+AssertionError: assert 80 == 100
+After correcting the formula from 100 - 10 * (attempt_number + 1)
+to 100 - 10 * (attempt_number - 1), all tests passed:
+6 passed in 0.01s
 
-**Screenshot** *(optional)*: <!-- Insert a screenshot of your fixed, winning game here -->
+Guardrail - invalid input handling:
+Input: abc → parse_guess returns None → app displays That is not a number.
+Input: 3.7 → parse_guess returns 3 → game continues normally
 
-## 🧪 Test Results
+## Reflection
+This project taught me that bugs in AI-generated code are often subtle - the logic looks plausible at first glance but breaks under specific conditions. Writing tests before trusting the output is the most reliable way to catch these issues. Extending the project also showed me how separating logic from UI makes a system much easier to test and maintain.
 
-```
-# Paste your pytest output here, e.g.:
-# pytest tests/
-# ========================= X passed in 0.XXs =========================
-```
-
-## 🚀 Stretch Features
-
-- [ ] [If you choose to complete Challenge 4, describe the Enhanced UI changes here — a screenshot is optional]
+## Portfolio Reflection
+This project shows that I can take broken AI-generated code, systematically identify what went wrong, fix it, and build a test suite that prevents the same bugs from returning. Responsible AI engineering is not just about getting code to run - it is about making sure it runs correctly, consistently, and in a way that others can verify. I approach AI tools as collaborators to critique and improve, not just sources of code to accept uncritically.
